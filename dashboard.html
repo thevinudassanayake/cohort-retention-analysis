@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Cohort & LTV Analytics Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Plotly.js for premium charting -->
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #131b2e;
+            --bg-tertiary: #1e294b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-teal: #14b8a6;
+            --accent-purple: #a855f7;
+            --accent-green: #22c55e;
+            --border-color: rgba(255, 255, 255, 0.05);
+            --gradient-blue: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            --gradient-teal: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+            --gradient-purple: linear-gradient(135deg, #6b21a8 0%, #a855f7 100%);
+            --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 2rem;
+            line-height: 1.5;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.05) 0%, transparent 40%);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        .title-area h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .title-area p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .badge {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Metric Grid */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-premium);
+            transition: var(--transition);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(59, 130, 246, 0.2);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-blue);
+        }
+
+        .metric-card.teal::before { background: var(--accent-teal); }
+        .metric-card.purple::before { background: var(--accent-purple); }
+        .metric-card.green::before { background: var(--accent-green); }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        /* Layout Grid */
+        .layout-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.75rem;
+            box-shadow: var(--shadow-premium);
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        /* Heatmap Table */
+        .heatmap-container {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        table.cohort-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            text-align: center;
+        }
+
+        table.cohort-table th, table.cohort-table td {
+            padding: 0.75rem 0.5rem;
+            min-width: 60px;
+            border: 1px solid var(--border-color);
+        }
+
+        table.cohort-table th {
+            background-color: var(--bg-tertiary);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        table.cohort-table td.cohort-header {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-weight: 600;
+            text-align: left;
+            padding-left: 1rem;
+            min-width: 110px;
+        }
+
+        table.cohort-table td.cohort-size {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: var(--text-secondary);
+            font-weight: 500;
+            min-width: 80px;
+        }
+
+        /* Retention Rate Cell Styles */
+        .retention-cell {
+            font-weight: 600;
+            color: #ffffff;
+            transition: var(--transition);
+        }
+
+        .retention-cell:hover {
+            filter: brightness(1.2);
+            cursor: default;
+        }
+
+        /* Chart Heights */
+        .chart-box {
+            height: 350px;
+            width: 100%;
+        }
+
+        /* Narrative Section */
+        .narrative-box {
+            margin-top: 2rem;
+            background: linear-gradient(145deg, var(--bg-secondary) 0%, rgba(19, 27, 46, 0.6) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: var(--shadow-premium);
+        }
+
+        .narrative-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 1.5rem;
+        }
+
+        .narrative-item h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            color: #60a5fa;
+            margin-bottom: 0.75rem;
+        }
+
+        .narrative-item p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .narrative-item ul {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-left: 1.25rem;
+            margin-top: 0.5rem;
+        }
+
+        .narrative-item li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="title-area">
+                <h1>Cohort Retention & Customer LTV Dashboard</h1>
+                <p>Advanced Customer Acquisition, Retention Dynamics & Lifetime Value Analysis</p>
+            </div>
+            <div>
+                <span class="badge">SaaS & Retail Pipeline Active</span>
+            </div>
+        </header>
+
+        <!-- Metric Scorecard -->
+        <div class="metric-grid">
+            <div class="metric-card">
+                <div class="metric-label">Total Cumulative Revenue</div>
+                <div class="metric-value" id="val-rev">$0.00</div>
+            </div>
+            <div class="metric-card teal">
+                <div class="metric-label">Total Unique Customers</div>
+                <div class="metric-value" id="val-cust">0</div>
+            </div>
+            <div class="metric-card purple">
+                <div class="metric-label">Average Order Value</div>
+                <div class="metric-value" id="val-aov">$0.00</div>
+            </div>
+            <div class="metric-card green">
+                <div class="metric-label">Month 1 Retention Rate</div>
+                <div class="metric-value" id="val-ret-m1">0.0%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Month 6 Retention Rate</div>
+                <div class="metric-value" id="val-ret-m6">0.0%</div>
+            </div>
+        </div>
+
+        <!-- Main Analytics Section -->
+        <div class="layout-grid">
+            <!-- Heatmap Card -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-blue)"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+                    Monthly Customer Retention Heatmap (%)
+                </div>
+                <div class="heatmap-container">
+                    <table class="cohort-table" id="heatmap-table">
+                        <!-- Populated by JavaScript -->
+                    </table>
+                </div>
+            </div>
+
+            <!-- Product Category Distribution Card -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-teal)"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                    Revenue by ProductCategory
+                </div>
+                <div id="category-chart" class="chart-box"></div>
+            </div>
+        </div>
+
+        <!-- Secondary Charts Section -->
+        <div class="layout-grid">
+            <!-- Customer Lifetime Value progression -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-purple)"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    Cumulative Customer Lifetime Value (LTV) Progression
+                </div>
+                <div id="ltv-chart" class="chart-box"></div>
+            </div>
+
+            <!-- Dashboard Insights -->
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-green)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                    Key Actionable Metrics
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 1rem; height: 350px; justify-content: center;">
+                    <div style="background-color: var(--bg-tertiary); padding: 1rem; border-radius: 8px; border-left: 4px solid var(--accent-blue);">
+                        <strong style="display:block; margin-bottom: 0.25rem;">High Initial Dropout</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);">Retention drops to ~45% in Month 1. Indicates potential onboarding friction or a lack of post-purchase engagement. Standard SaaS benchmarks suggest target Month 1 retention should exceed 60%.</p>
+                    </div>
+                    <div style="background-color: var(--bg-tertiary); padding: 1rem; border-radius: 8px; border-left: 4px solid var(--accent-purple);">
+                        <strong style="display:block; margin-bottom: 0.25rem;">LTV Value Curve Flattening</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary);">LTV flattens significantly around Month 10. This indicates that customers acquired 10 months ago have ceased ordering, reflecting a need to run win-back email campaigns or offer multi-buy discounts.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Project Narrative & Learning Material -->
+        <div class="narrative-box">
+            <h2>Project Methodology & Interview Prep</h2>
+            <div class="narrative-grid">
+                <div class="narrative-item">
+                    <h3>What is Cohort Analysis?</h3>
+                    <p>Cohort analysis is a subset of behavioral analytics that takes data from a given eCommerce, SaaS, or gaming platform and breaks customers into related groups rather than looking at them as a single unit. In this project, customers are grouped based on the month they made their first purchase (their acquisition cohort).</p>
+                    <p style="margin-top:0.5rem">By tracking cohorts over time, we can clearly see if our customer quality or product offering is improving, independent of acquisition volume increases.</p>
+                </div>
+                <div class="narrative-item">
+                    <h3>Technical Pipeline Details</h3>
+                    <ul>
+                        <li><strong>Data Generation:</strong> Developed a Python transaction simulator modeled with realistic exponential decay probabilities to mimic organic customer churn rates.</li>
+                        <li><strong>Data Modeling:</strong> Implemented SQL aggregation inside SQLite to analyze categories, and utilized Pandas pivot capabilities to build the cohort size matrix.</li>
+                        <li><strong>Calculations:</strong> Computed retention ratios ($Cell_{t} / Size_{0}$) and cumulative cohort spend ($CumulativeRevenue_{t} / Size_{0}$) representing Lifetime Value.</li>
+                    </ul>
+                </div>
+                <div class="narrative-item">
+                    <h3>Top Interview Questions Addressed</h3>
+                    <ul>
+                        <li><strong>How is LTV calculated in SQL?</strong> Group users by cohort month, join transaction records, calculate running totals using window functions, and divide by the cohort size.</li>
+                        <li><strong>What does a high month 1 churn signify?</strong> It typically highlights friction in user onboarding, product mismatches, or poor lead acquisition channels.</li>
+                        <li><strong>Why segment by cohort?</strong> Looking at aggregate monthly sales hides churn. A company can have growing sales but declining retention if they are simply spending heavily on user acquisition.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import data.js created by pipeline.py -->
+    <script src="data.js"></script>
+    <script>
+        // Check if data is loaded
+        if (typeof cohortDashboardData === 'undefined') {
+            console.error("Dashboard data could not be loaded. Please ensure data.js exists.");
+            document.body.innerHTML = "<div style='color:red; text-align:center; padding: 5rem;'><h2>Error: data.js not found!</h2><p>Please run generate_data.py and pipeline.py to generate data.js first.</p></div>";
+        } else {
+            initDashboard(cohortDashboardData);
+        }
+
+        function initDashboard(data) {
+            // Set Scorecards
+            document.getElementById('val-rev').innerText = '$' + data.metrics.totalRevenue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('val-cust').innerText = data.metrics.totalCustomers.toLocaleString();
+            document.getElementById('val-aov').innerText = '$' + data.metrics.avgOrderValue.toFixed(2);
+            document.getElementById('val-ret-m1').innerText = data.metrics.retentionM1.toFixed(1) + '%';
+            document.getElementById('val-ret-m6').innerText = data.metrics.retentionM6.toFixed(1) + '%';
+
+            // Generate Heatmap Table
+            const table = document.getElementById('heatmap-table');
+            let maxMonths = data.retentionMatrix[0].length;
+            
+            // Header Row
+            let html = '<thead><tr><th>Cohort</th><th>Customers</th>';
+            for (let i = 0; i < maxMonths; i++) {
+                html += `<th>M${i}</th>`;
+            }
+            html += '</tr></thead><tbody>';
+            
+            // Data Rows
+            for (let r = 0; r < data.cohorts.length; r++) {
+                const cohort = data.cohorts[r];
+                const size = data.cohortSizes[r];
+                
+                html += `<tr>`;
+                html += `<td class="cohort-header">${formatCohortName(cohort)}</td>`;
+                html += `<td class="cohort-size">${size}</td>`;
+                
+                for (let c = 0; c < maxMonths; c++) {
+                    // Check if month c is valid for cohort r
+                    if (c < data.retentionMatrix[r].length) {
+                        const val = data.retentionMatrix[r][c];
+                        // If cell represents M0, it's always 100%
+                        const displayVal = (val * 100).toFixed(0) + '%';
+                        const cellColor = getHeatmapColor(val, c === 0);
+                        
+                        html += `<td class="retention-cell" style="background-color: ${cellColor}">${displayVal}</td>`;
+                    } else {
+                        html += `<td style="background-color: rgba(255,255,255,0.01)">-</td>`;
+                    }
+                }
+                html += `</tr>`;
+            }
+            html += '</tbody>';
+            table.innerHTML = html;
+
+            // Render Charts using Plotly
+            renderCategoryChart(data.categoryRevenue);
+            renderLTVChart(data.cohorts, data.ltvMatrix);
+        }
+
+        function formatCohortName(dateStr) {
+            // Convert '2025-01' to 'Jan 2025'
+            const parts = dateStr.split('-');
+            const date = new Date(parts[0], parts[1] - 1, 1);
+            return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        }
+
+        function getHeatmapColor(value, isM0) {
+            if (isM0) return '#1e3a8a'; // Solid dark blue for month 0
+            if (value === 0) return 'rgba(0,0,0,0.1)';
+            
+            // Map values between 0.0 and 0.5 to beautiful color scale (HSL)
+            // Lower retention gets darker/greyer, higher gets brighter blue/indigo
+            const h = 220; // Blue hue
+            const s = Math.round(30 + (value * 70)); // Saturation (30% to 100%)
+            const l = Math.round(15 + (value * 45)); // Lightness (15% to 60%)
+            
+            return `hsl(${h}, ${s}%, ${l}%)`;
+        }
+
+        function renderCategoryChart(catData) {
+            const categories = catData.map(d => d.ProductCategory);
+            const revenues = catData.map(d => d.TotalRevenue);
+            
+            const trace = {
+                x: categories,
+                y: revenues,
+                type: 'bar',
+                marker: {
+                    color: ['#3b82f6', '#14b8a6', '#a855f7', '#f59e0b', '#ef4444'],
+                    opacity: 0.8,
+                    line: {
+                        color: 'rgba(255,255,255,0.1)',
+                        width: 1
+                    }
+                }
+            };
+            
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: {
+                    family: 'Plus Jakarta Sans, sans-serif',
+                    color: '#94a3b8',
+                    size: 11
+                },
+                margin: { t: 20, r: 10, b: 40, l: 50 },
+                xaxis: { gridcolor: 'rgba(255,255,255,0.03)' },
+                yaxis: { 
+                    gridcolor: 'rgba(255,255,255,0.03)',
+                    tickprefix: '$'
+                }
+            };
+            
+            Plotly.newPlot('category-chart', [trace], layout, {responsive: true, displayModeBar: false});
+        }
+
+        function renderLTVChart(cohorts, ltvMatrix) {
+            // Plot LTV curve for selected cohorts (e.g. Jan 2025, Jun 2025, Dec 2025)
+            const traces = [];
+            const selectCohortIndices = [0, 4, 8, 12]; // Every 4 months for visual clarity
+            
+            selectCohortIndices.forEach(idx => {
+                if (idx < cohorts.length) {
+                    const cohort = cohorts[idx];
+                    const ltvCurve = ltvMatrix[idx];
+                    
+                    // Filter out trailing zeroes
+                    const activeLTV = ltvCurve.filter((val, cIdx) => cIdx <= (ltvMatrix.length - idx));
+                    const months = activeLTV.map((_, i) => `Month ${i}`);
+                    
+                    traces.push({
+                        x: months,
+                        y: activeLTV,
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: formatCohortName(cohort),
+                        line: { width: 3 },
+                        marker: { size: 6 }
+                    });
+                }
+            });
+            
+            const layout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: {
+                    family: 'Plus Jakarta Sans, sans-serif',
+                    color: '#94a3b8',
+                    size: 11
+                },
+                legend: {
+                    orientation: 'h',
+                    y: -0.2,
+                    x: 0.5,
+                    xanchor: 'center'
+                },
+                margin: { t: 20, r: 20, b: 60, l: 50 },
+                xaxis: { gridcolor: 'rgba(255,255,255,0.03)' },
+                yaxis: { 
+                    gridcolor: 'rgba(255,255,255,0.03)',
+                    tickprefix: '$'
+                }
+            };
+            
+            Plotly.newPlot('ltv-chart', traces, layout, {responsive: true, displayModeBar: false});
+        }
+    </script>
+</body>
+</html>
