@@ -367,34 +367,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Project Narrative & Learning Material -->
-        <div class="narrative-box">
-            <h2>Project Methodology & Interview Prep</h2>
-            <div class="narrative-grid">
-                <div class="narrative-item">
-                    <h3>What is Cohort Analysis?</h3>
-                    <p>Cohort analysis is a subset of behavioral analytics that takes data from a given eCommerce, SaaS, or gaming platform and breaks customers into related groups rather than looking at them as a single unit. In this project, customers are grouped based on the month they made their first purchase (their acquisition cohort).</p>
-                    <p style="margin-top:0.5rem">By tracking cohorts over time, we can clearly see if our customer quality or product offering is improving, independent of acquisition volume increases.</p>
-                </div>
-                <div class="narrative-item">
-                    <h3>Technical Pipeline Details</h3>
-                    <ul>
-                        <li><strong>Data Generation:</strong> Developed a Python transaction simulator modeled with realistic exponential decay probabilities to mimic organic customer churn rates.</li>
-                        <li><strong>Data Modeling:</strong> Implemented SQL aggregation inside SQLite to analyze categories, and utilized Pandas pivot capabilities to build the cohort size matrix.</li>
-                        <li><strong>Calculations:</strong> Computed retention ratios ($Cell_{t} / Size_{0}$) and cumulative cohort spend ($CumulativeRevenue_{t} / Size_{0}$) representing Lifetime Value.</li>
-                    </ul>
-                </div>
-                <div class="narrative-item">
-                    <h3>Top Interview Questions Addressed</h3>
-                    <ul>
-                        <li><strong>How is LTV calculated in SQL?</strong> Group users by cohort month, join transaction records, calculate running totals using window functions, and divide by the cohort size.</li>
-                        <li><strong>What does a high month 1 churn signify?</strong> It typically highlights friction in user onboarding, product mismatches, or poor lead acquisition channels.</li>
-                        <li><strong>Why segment by cohort?</strong> Looking at aggregate monthly sales hides churn. A company can have growing sales but declining retention if they are simply spending heavily on user acquisition.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- Import data.js created by pipeline.py -->
